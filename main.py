@@ -52,7 +52,8 @@ app.add_middleware(
 )
 
 # Include routers
-app.include_router(health_router, tags=["system"])
+#app.include_router(health_router, tags=["system"])
+app.include_router(report_router, tags=["system"])
 app.include_router(auth_router, prefix="/auth", tags=["authentication"])
 
 if __name__ == "__main__":

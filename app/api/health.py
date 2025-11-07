@@ -17,6 +17,8 @@ class HealthStatusOutput(BaseModel):
 @router.get(
     "/health", status_code=status.HTTP_200_OK, response_model=HealthStatusOutput
 )
+
 async def health_check() -> Dict:
-    """Health check endpoint."""
+    #Health check endpoint.
     return {"status": "healthy"}
+
