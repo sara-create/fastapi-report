@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.report import router as report_router
+#from app.api.diarization_nemo import router as diarization_nemo_router
+from app.api.summary_ollama import router as summarize_router
 
 from app.core.config import settings
 from typing import AsyncGenerator
@@ -54,6 +56,8 @@ app.add_middleware(
 # Include routers
 #app.include_router(health_router, tags=["system"])
 app.include_router(report_router, tags=["system"])
+#app.include_router(diarization_nemo_router, tags=["diarization"])
+app.include_router(summarize_router, prefix="/summarize", tags=["summarization"])
 app.include_router(auth_router, prefix="/auth", tags=["authentication"])
 
 if __name__ == "__main__":
