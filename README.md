@@ -1,202 +1,142 @@
-# FastAPI Template
+# Audio Analysis API (FastAPI + Whisper + Ollama)
 
-A production-ready FastAPI template with authentication, async database operations, and Docker support.
+Une API FastAPI permettant d’analyser des fichiers audio :
+- **Transcription automatique** (via OpenAI Whisper)
+- **Diarization** (séparation des locuteurs)
+- **Analyse textuelle** (via un modèle local Ollama)
 
-## Features
+---
 
-- **Modern Python**: Type hints, async/await syntax, and the latest FastAPI features
-- **JWT Authentication**: Complete authentication system with access and refresh tokens
-- **SQLAlchemy with Async**: Fully async database operations using SQLAlchemy 2.0+
-- **Alembic Migrations**: Database schema migrations with Alembic
-- **Role-based Access Control**: User roles with different permission levels (active, staff, superuser)
-- **Docker Support**: Ready-to-use Docker and Docker Compose configurations
-- **Developer-friendly**: Auto-reload, debugging, and development tools
-- **Production-ready**: Configuration for deployment in production environments
+## Fonctionnalités principales
 
-## Project Structure
+- **Transcription audio** avec Whisper (`base` ou autre modèle)
+- **Diarization** (détection des différents locuteurs)
+- **Analyse de texte** via un LLM local (Ollama)
+- **API prête pour la production** avec FastAPI et Docker
+- **Support CPU / GPU** selon la configuration
+
+---
+
+## Structure du projet
 
 ```
 .
-├── alembic/                 # Database migrations
-├── app/                     # Main application package
-│   ├── api/                 # API endpoints
-│   ├── core/                # Core functionality (config, security)
-│   ├── db/                  # Database session and base
-│   ├── models/              # SQLAlchemy models
-│   ├── schemas/             # Pydantic schemas
-│   ├── services/            # Business logic
-│   └── utils/               # Utility functions
-├── docker-compose.yml       # Docker Compose for production
-├── docker-compose.dev.yml   # Docker Compose for development
-├── Dockerfile               # Docker configuration
-├── alambic.ini              # Alembic configuration
-├── main.py                  # Application entry point
-├── pyproject.toml           # Project dependencies and metadata
-├── start.sh                 # Production startup script
-└── start-dev.sh             # Development startup script
+├── app/
+│   ├── api/             # Routes principales
+│   ├── services/        # Traitement audio et texte
+│   ├── utils/           # Fonctions utilitaires
+│   └── __init__.py
+├── main.py              # Point d’entrée FastAPI
+├── requirements.txt     # Dépendances Python
+├── Dockerfile           # Configuration Docker
+├── .env                 # Variables d’environnement (non commité)
+├── start.sh             # Script de lancement
+└── README.md
 ```
 
-## Requirements
+---
 
-- Python 3.11+
-- Docker (optional)
+## ⚙️ Prérequis
 
-## Installation
+- **Python 3.11+**
+- **Docker** (optionnel)
+- **[Ollama](https://ollama.com/download)** installé localement (pour la partie LLM)
 
-### Using Docker (recommended)
+> 💡 Vérifie que Ollama fonctionne avec `ollama run llama3` avant de lancer l’API.
 
-1. Clone the repository:
+---
+
+## 🧩 Installation
+
+### 🐍 En local (sans Docker)
+
+1. Clone le projet :
    ```bash
-   git clone <your-repo-url>
-   cd fastapi-template
+   git clone <repo-url>
+   cd audio-analysis-api
    ```
 
-2. Start the application with Docker Compose:
-   ```bash
-   # For development
-   docker-compose -f docker-compose.dev.yml up --build
-
-   # For production
-   docker-compose up --build
-   ```
-
-3. The API will be available at http://localhost:8000
-
-### Local Development
-
-1. Clone the repository:
-   ```bash
-   git clone <your-repo-url>
-   cd fastapi-template
-   ```
-
-2. Create and activate a virtual environment:
+2. Crée un environnement virtuel :
    ```bash
    python -m venv venv
-   source venv/bin/activate  # On Windows: myvenv\Scripts\activate ( before that : Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass)
+   source venv/bin/activate  # Sur Windows: venv\Scripts\activate
    ```
 
-3. Install dependencies:
+3. Installe les dépendances :
    ```bash
-   pip install -e ".[dev]"
+   pip install -r requirements.txt
    ```
 
-4. Set up environment variables (create a `.env` file):
+4. Crée un fichier `.env` à la racine :
    ```
-   DEBUG=true
-   SECRET_KEY=your-secret-key
-   DB_ENGINE=sqlite  # or postgresql
-   # For PostgreSQL, add these:
-   # DB_USER=postgres
-   # DB_PASSWORD=password
-   # DB_HOST=localhost
-   # DB_PORT=5432
-   # DB_NAME=app
+   HF_TOKEN=ton_token_huggingface
+   OLLAMA_HOST=http://localhost:11434
+   DEVICE=cpu
    ```
 
-5. Run migrations:
-   ```bash
-   alembic upgrade head
-   ```
+5. Installe **ffmpeg** (obligatoire pour Whisper) :
+   - macOS : `brew install ffmpeg`
+   - Ubuntu/Debian : `sudo apt install ffmpeg`
+   - Windows : via [ffmpeg.org](https://ffmpeg.org/download.html)
 
-6. Start the application:
+6. Lance l’application :
    ```bash
    uvicorn main:app --reload
    ```
 
-7. The API will be available at http://localhost:8000
+7. Accède à l’API :
+   - Swagger UI → [http://localhost:8000/docs](http://localhost:8000/docs)
+   - ReDoc → [http://localhost:8000/redoc](http://localhost:8000/redoc)
 
-## API Documentation
+---
 
-Once the application is running, you can access:
+### 🐳 Avec Docker (recommandé)
 
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+1. Vérifie qu’**Ollama tourne localement** :
+   ```bash
+   ollama serve
+   ```
+   et qu’il est accessible via [http://localhost:11434](http://localhost:11434)
 
-## API Endpoints
+2. Build et lance le conteneur :
+   ```bash
+   docker build -t audio-api .
+   docker run -p 8000:8000 --env-file .env audio-api
+   ```
 
-### Authentication
+3. L’API sera disponible sur [http://localhost:8000](http://localhost:8000)
 
-- `POST /auth/signup` - Register a new user
-- `POST /auth/login` - Authenticate and get tokens
-- `POST /auth/token/refresh` - Refresh access token
-- `POST /auth/logout` - Logout user
-- `GET /auth/me` - Get current user information
+---
 
-### System
+## 🧠 Variables d’environnement
 
-- `GET /health` - Health check endpoint
+| Variable | Description | Obligatoire |
+|-----------|--------------|--------------|
+| `HF_TOKEN` | Token Hugging Face (pour Whisper) | ✅ |
+| `OLLAMA_HOST` | Hôte local de Ollama | ✅ |
+| `DEVICE` | Périphérique d’exécution (`cpu` ou `cuda`) | optionnel |
 
-## Configuration
+---
 
-The application is configured through environment variables which can be set in a `.env` file:
+## 🧪 Exemple d’appel API
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `DEBUG` | Enable debug mode | `true` |
-| `SECRET_KEY` | JWT secret key | `supersecretkey` |
-| `ALGORITHM` | JWT algorithm | `HS256` |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token expiration time | `60` |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh token expiration time | `7` |
-| `CORS_ORIGINS` | CORS allowed origins | `["*"]` |
-| `DB_ENGINE` | Database engine | `sqlite` |
-| `DB_USER` | Database user | `""` |
-| `DB_PASSWORD` | Database password | `""` |
-| `DB_HOST` | Database host | `""` |
-| `DB_PORT` | Database port | `""` |
-| `DB_NAME` | Database name | `app.db` |
-
-## Development
-
-### Running Tests
+**POST /analyze**
 
 ```bash
-pytest
+curl -X POST "http://localhost:8000/analyze"   -F "file=@sample.wav"
 ```
 
-### Code Quality Tools
 
-The project uses several tools to ensure code quality:
 
-- **Black**: Code formatter
-- **isort**: Import sorter
-- **mypy**: Static type checking
-- **pre-commit**: Git hooks for code quality checks
 
-To set up pre-commit hooks:
+---
 
-```bash
-pre-commit install
-```
+## 📦 Dockerfile (résumé)
 
-## Database
+Le conteneur inclut :
+- Python 3.11
+- ffmpeg
+- Installation via `requirements.txt`
+- Copie du projet et exécution via `start.sh`
 
-The template supports SQLite for development and PostgreSQL for production. The default is SQLite.
-
-### Migrations
-
-To create a new migration after changing models:
-
-```bash
-alembic revision --autogenerate -m "Description of changes"
-```
-
-To apply migrations:
-
-```bash
-alembic upgrade head
-```
-
-## Docker
-
-The project includes Docker configurations for both development and production:
-
-- `docker-compose.yml`: Production setup
-- `docker-compose.dev.yml`: Development setup with hot-reload
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b ft/my-feature`
-3. Commit your changes: `git commit -m 'Add my feature'`
-4. Push to the branch: `git push origin ft/my-feature`
+---

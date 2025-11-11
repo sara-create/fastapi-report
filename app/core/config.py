@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     # CORS
     CORS_ORIGINS: List[str] = ["*"]
 
+    # Hugging Face Token
+    HF_TOKEN: str
+
     @field_validator("CORS_ORIGINS")
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
         """Parse CORS origins from string to list if needed."""

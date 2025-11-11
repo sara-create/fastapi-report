@@ -1,7 +1,7 @@
 import os
 import tempfile
 import torchaudio
-from fastapi import FastAPI, UploadFile, File,APIRouter
+from fastapi import UploadFile, File, APIRouter
 from nemo.collections.asr.models import ClusteringDiarizer
 from nemo.utils import logging
 
@@ -32,26 +32,30 @@ async def diarize_audio(file: UploadFile = File(...)):
     torchaudio.save(audio_path, waveform, 16000)
 
     # Pipeline NeMo
-    diarizer = ClusteringDiarizer(cfg={
-        "paths": {"audio_file": audio_path},
-        "diarizer": {
-            "oracle_vad": False,
-            "vad_model": "vad_multilingual_marblenet",
-            "speaker_embeddings": {
-                "model_path": "titanet_large",
+    diarizer = ClusteringDiarizer(
+        cfg={
+            "paths": {"audio_file": audio_path},
+            "diarizer": {
+                "oracle_vad": False,
+                "vad_model": "vad_multilingual_marblenet",
+                "speaker_embeddings": {
+                    "model_path": "titanet_large",
+                },
+                "clustering": {
+                    "max_num_speakers": 10,
+                },
             },
-            "clustering": {
-                "max_num_speakers": 10,  
-            },
-        },
-    })
+        }
+    )
 
     print("⏳ Détection des locuteurs en cours...")
     diarizer.diarize()
 
     # Résultats
     output_dir = diarizer.export_dir
-    rttm_path = os.path.join(output_dir, "pred_rttms", os.path.basename(audio_path).replace(".wav", ".rttm"))
+    rttm_path = os.path.join(
+        output_dir, "pred_rttms", os.path.basename(audio_path).replace(".wav", ".rttm")
+    )
 
     # Parser le fichier RTTM
     segments = []
@@ -69,7 +73,7 @@ async def diarize_audio(file: UploadFile = File(...)):
     # Nettoyage
     os.remove(audio_path)
 
-    return {"segments": segments, "num_speakers": len(set(s["speaker"] for s in segments))}
-
-
-
+    return {
+        "segments": segments,
+        "num_speakers": len(set(s["speaker"] for s in segments)),
+    }
